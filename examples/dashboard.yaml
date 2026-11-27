@@ -1,0 +1,12 @@
+# Beispiel: eigenes Dashboard „Musik“ mit der Music-Browser-Karte
+# (Dashboard → Bearbeiten → ⋮ → Raw-Konfigurationseditor)
+title: Musik
+views:
+  - title: Musik
+    path: musik
+    type: panel          # Karte nutzt die volle Breite
+    cards:
+      - type: custom:music-browser-card
+        title: Music Browser
+        weather_entity: weather.aussen_proplanta_falkensee   # oder: weather_location: Falkensee
+        height: 640

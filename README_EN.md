@@ -1,0 +1,101 @@
+# Music Browser Card for Home Assistant
+
+[🇩🇪 Deutsch](README.md) · 🇬🇧 English
+
+Radio and live TV from **[Dein Music Browser](https://github.com/TBR-BRD/music-browser)** as a card in your Home Assistant dashboard – with cover art, title, artist and weather in a neon look.
+
+Audio plays **on the device that has the dashboard open**: in the Home Assistant app on a Mac through the system speakers or via **AirPlay** (e.g. to Denon AirPlay receivers), and the same on iPhone and iPad.
+
+![Music Browser card in Home Assistant: station list on the left, cover in the middle, title, controls and weather on the right](docs/karte-breit.png)
+
+<br>
+<a href="https://www.buymeacoffee.com/thoralf.brandt" target="_blank">
+  <img src="https://cdn.buymeacoffee.com/buttons/default-orange.png" alt="Buy Me A Coffee" height="41" width="174">
+</a>
+<br>
+
+## Features
+
+- **All stations of the web app:** ON Radio, 80s80s, Sunshine Live, RADIO BOB!, HIT RADIO FFH, Absolut Radio, ENERGY, ANTENNE BAYERN, Beats Radio and custom stations from the catalog [TBR-BRD/radiostations](https://github.com/TBR-BRD/radiostations).
+- **Title, artist and cover art** like in the web app (provider data, otherwise cover search via iTunes or MusicBrainz).
+- **Live TV as video inside the card:** Das Erste, ZDF, 3sat, ARTE, ZDFneo, ZDFinfo, phoenix, tagesschau24, ARD alpha, KiKA, the regional channels plus DELUXE MUSIC, Schlager Deluxe and Deluxe Dance by Kontor. Fullscreen via the button in the video.
+- **Weather** from a Home Assistant weather entity (current, today, tomorrow) or, without an entity, from Open-Meteo for a location.
+- **Search, favorites, previous/next, volume.** Keyboard media keys and the Control Center on Mac/iPhone work too.
+- **Radio keeps playing** when you switch dashboards in Home Assistant. Live TV stops when you leave the dashboard.
+- **Wide and narrow:** from about 760 px width, station list on the left, cover in the middle, controls and weather on the right; narrower, everything is stacked.
+
+<img src="docs/karte-schmal.png" alt="Narrow layout of the card, e.g. on an iPhone" width="300">
+
+## Installation
+
+### Via HACS (recommended)
+
+1. HACS → ⋮ → **Custom repositories** → `https://github.com/TBR-BRD/homeassistant-music-browser`, type **Dashboard**.
+2. Search for "Music Browser Card" and download it.
+3. Reload the browser or app.
+
+### Manually
+
+1. Copy `music-browser-card.js` to `/config/www/`.
+2. **Settings → Dashboards → ⋮ → Resources → Add resource:**
+   URL `/local/music-browser-card.js`, type **JavaScript module**.
+3. Reload the browser or app.
+
+### Add the card
+
+Edit dashboard → **Add card** → "Music Browser" – or via YAML:
+
+```yaml
+type: custom:music-browser-card
+title: Music Browser                                   # optional, "" hides the header
+weather_entity: weather.aussen_proplanta_falkensee     # optional: weather from Home Assistant
+weather_location: Falkensee                            # optional: without an entity, weather via Open-Meteo
+show_weather: true                                     # optional
+height: 640                                            # optional: height of the wide layout in px
+```
+
+The card looks best in its own view of type **Panel** (full width), see [`examples/dashboard.yaml`](examples/dashboard.yaml).
+
+## Track info for ANTENNE BAYERN, ON Radio and "Eigene"
+
+These providers do not allow requests straight from the browser. The web app uses a small **Cloudflare Worker** ([`proxy/worker.js`](https://github.com/TBR-BRD/music-browser/blob/main/proxy/worker.js)) for them, which only serves known addresses. To let it answer Home Assistant too, allow the address of your Home Assistant instance:
+
+Cloudflare → Workers → `music-proxy` → **Settings → Variables and Secrets** → variable `ALLOWED_ORIGINS`:
+
+```
+https://tbr-brd.github.io,http://192.168.42.179:8123
+```
+
+Add further addresses you open Home Assistant with (Tailscale, Nabu Casa …), comma-separated – exactly as shown in the address bar, without a trailing `/`. Without this, everything still plays; only these providers lack title and cover.
+
+## AirPlay
+
+- **Mac app:** choose the output in **Control Center → Sound** (or ⌥-click the speaker icon). This also works with older AirPlay receivers.
+- **AirPlay button in the card:** appears when the app or browser (Safari, iPhone, iPad) offers AirPlay targets.
+- **iPhone/iPad:** output via Control Center or the AirPlay button; TV videos also have the AirPlay button in the player.
+
+## Good to know
+
+- The card loads the station catalog, track detection, cover search and TV player straight from the web app ([tbr-brd.github.io/music-browser](https://tbr-brd.github.io/music-browser/)). Improvements there show up in the card automatically; a copy of your own can be set with `app_url:`.
+- Many TV channels only play in Germany (geo-blocking).
+- If you open Home Assistant via **https**, stations with a plain `http://` address won't play in the browser (mixed content). Over `http://` on the home network this is not an issue.
+- Favorites, volume and the last station are stored per device in the browser.
+
+## Files
+
+```
+music-browser-card.js   The card (single file, no build step)
+hacs.json               Metadata for HACS
+examples/               Example dashboard
+docs/                   Screenshots
+```
+
+## Related projects
+
+- [music-browser](https://github.com/TBR-BRD/music-browser) – the web app "Dein Music Browser"
+- [radiostations](https://github.com/TBR-BRD/radiostations) – the station catalog
+- [onradio-cover-bridge](https://github.com/TBR-BRD/onradio-cover-bridge) – cover display on a Raspberry Pi
+
+## License
+
+MIT – see [LICENSE](LICENSE). Station streams, logos, cover art and TV programs belong to the respective broadcasters.
