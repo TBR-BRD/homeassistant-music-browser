@@ -60,13 +60,26 @@ Am schönsten wirkt die Karte in einer eigenen Ansicht vom Typ **Panel** (volle 
 
 Diese Anbieter erlauben keine Abfragen direkt aus dem Browser. Die Web-App nutzt dafür einen kleinen **Cloudflare Worker** ([`proxy/worker.js`](https://github.com/TBR-BRD/music-browser/blob/main/proxy/worker.js)), der nur bekannte Adressen bedient. Damit er auch für Home Assistant antwortet, die Adresse deiner Home-Assistant-Instanz freischalten:
 
-Cloudflare → Workers → `music-proxy` → **Settings → Variables and Secrets** → Variable `ALLOWED_ORIGINS`:
+So schaltest du sie frei (einmalig, dauert zwei Minuten):
+
+1. Auf [dash.cloudflare.com](https://dash.cloudflare.com) anmelden.
+2. Links **Compute (Workers) → Workers & Pages** öffnen und den Worker **`music-proxy`** anklicken.
+3. Oben den Reiter **Settings** wählen, zum Abschnitt **Variables and Secrets** scrollen und auf **+ Add** klicken.
+4. Im Fenster **Add environment variable**:
+   - **Production** angehakt lassen, **Previews** braucht keinen Haken.
+   - **Key:** `ALLOWED_ORIGINS`
+   - **Value:** alle erlaubten Adressen, nur durch Komma getrennt (siehe unten).
+   - **Secret** nicht anhaken – die Adressen sind nicht geheim, so bleibt der Wert sichtbar.
+5. Auf **Add variable and deploy** klicken. Erst damit ist die Änderung aktiv.
+6. **Prüfen:** Die Adresse des Workers (z. B. `https://music-proxy.cloudflare-radio.workers.dev/`) im Browser öffnen – unter `allowedOrigins` müssen alle Adressen stehen.
+
+Wert für `ALLOWED_ORIGINS` (GitHub Pages der Web-App plus Home Assistant im Heimnetz):
 
 ```
 https://tbr-brd.github.io,http://192.168.42.179:8123
 ```
 
-Weitere Adressen, unter denen du Home Assistant öffnest (Tailscale, Nabu Casa …), kommagetrennt ergänzen – exakt so, wie sie in der Adresszeile stehen, ohne `/` am Ende. Ohne Freischaltung spielt alles, nur bei diesen Anbietern fehlen Titel und Cover.
+Weitere Adressen, unter denen du Home Assistant öffnest (Tailscale, Nabu Casa …), kommagetrennt ergänzen – exakt so, wie sie in der Adresszeile stehen (mit `http://` bzw. `https://` und Port, ohne `/` am Ende). An der Karte muss danach nichts geändert werden; sie fragt die Titel alle 15 Sekunden neu ab. Ohne Freischaltung spielt alles, nur bei diesen Anbietern fehlen Titel und Cover.
 
 ## AirPlay
 

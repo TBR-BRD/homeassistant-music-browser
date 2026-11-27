@@ -60,13 +60,26 @@ The card looks best in its own view of type **Panel** (full width), see [`exampl
 
 These providers do not allow requests straight from the browser. The web app uses a small **Cloudflare Worker** ([`proxy/worker.js`](https://github.com/TBR-BRD/music-browser/blob/main/proxy/worker.js)) for them, which only serves known addresses. To let it answer Home Assistant too, allow the address of your Home Assistant instance:
 
-Cloudflare → Workers → `music-proxy` → **Settings → Variables and Secrets** → variable `ALLOWED_ORIGINS`:
+How to allow it (one-time, takes two minutes):
+
+1. Sign in at [dash.cloudflare.com](https://dash.cloudflare.com).
+2. On the left open **Compute (Workers) → Workers & Pages** and click the worker **`music-proxy`**.
+3. Choose the **Settings** tab, scroll to **Variables and Secrets** and click **+ Add**.
+4. In the **Add environment variable** dialog:
+   - Keep **Production** checked; **Previews** does not need a check.
+   - **Key:** `ALLOWED_ORIGINS`
+   - **Value:** all allowed addresses, separated by commas only (see below).
+   - Leave **Secret** unchecked – the addresses are not secret, and the value stays visible.
+5. Click **Add variable and deploy**. Only then is the change active.
+6. **Check:** open the worker's address (e.g. `https://music-proxy.cloudflare-radio.workers.dev/`) in a browser – all addresses must be listed under `allowedOrigins`.
+
+Value for `ALLOWED_ORIGINS` (GitHub Pages of the web app plus Home Assistant on the home network):
 
 ```
 https://tbr-brd.github.io,http://192.168.42.179:8123
 ```
 
-Add further addresses you open Home Assistant with (Tailscale, Nabu Casa …), comma-separated – exactly as shown in the address bar, without a trailing `/`. Without this, everything still plays; only these providers lack title and cover.
+Add further addresses you open Home Assistant with (Tailscale, Nabu Casa …), comma-separated – exactly as shown in the address bar (with `http://` or `https://` and port, without a trailing `/`). Nothing needs to change in the card afterwards; it fetches track info every 15 seconds. Without this, everything still plays; only these providers lack title and cover.
 
 ## AirPlay
 
