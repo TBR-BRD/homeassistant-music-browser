@@ -93,6 +93,8 @@ Add further addresses you open Home Assistant with (Tailscale, Nabu Casa …), c
 - Many TV channels only play in Germany (geo-blocking).
 - If you open Home Assistant via **https**, stations with a plain `http://` address won't play in the browser (mixed content). Over `http://` on the home network this is not an issue.
 - Favorites, volume and the last station are stored per device in the browser.
+- **Display off:** if the system interrupts playback (display off, sleep, Wi-Fi briefly gone), the card reconnects on its own as soon as the device is active again – until you press stop. On iPhone/iPad the Home Assistant app always pauses audio while the screen is locked. On a Mac audio keeps playing with the display off as long as the Mac does not sleep: **System Settings → Battery/Energy → "Prevent automatic sleeping when the display is off"** (on power adapter).
+
 
 ## Files
 

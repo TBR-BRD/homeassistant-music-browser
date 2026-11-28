@@ -93,6 +93,8 @@ Weitere Adressen, unter denen du Home Assistant öffnest (Tailscale, Nabu Casa �
 - Viele TV-Sender laufen nur in Deutschland (Geo-Sperre).
 - Öffnest du Home Assistant über **https**, spielen Sender mit reiner `http://`-Adresse im Browser nicht (gemischte Inhalte). Über `http://` im Heimnetz gibt es das Problem nicht.
 - Favoriten, Lautstärke und der letzte Sender werden pro Gerät im Browser gespeichert.
+- **Display aus:** Unterbricht das System die Wiedergabe (Display aus, Ruhezustand, WLAN kurz weg), verbindet die Karte von selbst neu, sobald das Gerät wieder aktiv ist – bis du Stopp drückst. Auf iPhone/iPad hält die Home-Assistant-App den Ton bei gesperrtem Bildschirm grundsätzlich an. Am Mac läuft der Ton bei ausgeschaltetem Display weiter, wenn er nicht in den Ruhezustand geht: **Systemeinstellungen → Batterie/Energie → „Automatischen Ruhezustand verhindern, wenn das Display aus ist“** (am Netzteil).
+
 
 ## Dateien
 

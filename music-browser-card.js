@@ -1,4 +1,4 @@
-const MUSIC_BROWSER_CARD_VERSION = "1.0.0";
+const MUSIC_BROWSER_CARD_VERSION = "1.1.0";
 
 /**
  * Music-Browser-Karte für Home Assistant
@@ -68,11 +68,86 @@ function createPlayer() {
     token: 0,
     timer: null,
     queue: [],          // Senderliste für Vor/Zurück
+    intent: false,      // Nutzer will Radio hören (für automatisches Fortsetzen)
+    busy: false,        // gerade beim Verbinden
+    retries: 0,
+    m: null,
     listeners: new Set(),
     emit() { this.listeners.forEach((fn) => { try { fn(); } catch (e) { console.warn(e); } }); },
   };
 }
 const P = (window.__musicBrowserPlayer ||= createPlayer());
+
+/* --------------------------------------------- Automatisch fortsetzen */
+// Geht das Display aus (iPad/iPhone/Mac), hält das System die Wiedergabe in der
+// App oft an oder bricht den Stream ab. Solange der Nutzer nicht selbst Stopp
+// gedrückt hat, verbindet die Karte neu, sobald das wieder möglich ist.
+const RESUME_KEY = "ha-resume";
+const RESUME_MAX_AGE = 12 * 60 * 60 * 1000;
+let resumeTimer = null;
+
+function rememberResume(on) {
+  try {
+    if (on && P.station && !(P.station.kind === "tv3q" || P.station.kind === "hls")) {
+      localStorage.setItem(RESUME_KEY, JSON.stringify({ id: P.station.id, at: Date.now() }));
+    } else {
+      localStorage.removeItem(RESUME_KEY);
+    }
+  } catch { /* egal */ }
+}
+
+function readResume() {
+  try {
+    const r = JSON.parse(localStorage.getItem(RESUME_KEY) || "null");
+    return r && Date.now() - r.at < RESUME_MAX_AGE ? r : null;
+  } catch { return null; }
+}
+
+function scheduleResume(delay = 2000) {
+  clearTimeout(resumeTimer);
+  resumeTimer = setTimeout(resumeRadio, delay);
+}
+
+async function resumeRadio() {
+  if (!P.intent || P.busy || !P.m || !P.station) return;
+  if (P.station.kind === "tv3q" || P.station.kind === "hls") return;
+  if (!P.audio.paused && P.audio.readyState > 2) return; // läuft noch
+  if (document.visibilityState === "hidden") {
+    // Im Hintergrund klappt play() meist nicht – beim Zurückkommen erneut versuchen
+    P.playing = false;
+    P.status = "Wiedergabe unterbrochen – wird fortgesetzt, sobald das Display wieder an ist.";
+    P.emit();
+    return;
+  }
+  if (P.retries++ > 5) {
+    P.playing = false;
+    P.status = "Stream unterbrochen – zum Fortsetzen ▶ tippen.";
+    P.emit();
+    return;
+  }
+  await playRadio(P.m, P.station, { resume: true });
+}
+
+function watchAudio() {
+  const a = P.audio;
+  if (a.__mbWatched) return;
+  a.__mbWatched = true;
+  const lost = () => { if (P.intent && !P.busy) scheduleResume(P.retries ? 4000 : 1500); };
+  a.addEventListener("pause", lost);
+  a.addEventListener("ended", lost);
+  a.addEventListener("error", lost);
+  a.addEventListener("stalled", () => { if (P.intent && !P.busy) scheduleResume(10000); });
+  a.addEventListener("playing", () => {
+    P.retries = 0;
+    if (P.intent && !P.playing) { P.playing = true; if (P.status.startsWith("Wiedergabe unterbrochen")) P.status = ""; P.emit(); }
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && P.intent && (a.paused || !P.playing)) { P.retries = 0; scheduleResume(300); }
+  });
+  window.addEventListener("pageshow", () => { if (P.intent) scheduleResume(500); });
+  window.addEventListener("online", () => { if (P.intent) { P.retries = 0; scheduleResume(1000); } });
+}
+watchAudio();
 
 function stopPolling() {
   clearInterval(P.timer);
@@ -119,8 +194,13 @@ async function poll(m) {
   updateMediaSession();
 }
 
-async function playRadio(m, station) {
+async function playRadio(m, station, { resume = false } = {}) {
   const token = ++P.token;
+  P.m = m;
+  P.intent = true;
+  P.busy = true;
+  if (!resume) P.retries = 0;
+  clearTimeout(resumeTimer);
   stopPolling();
   P.station = station;
   P.np = null;
@@ -137,13 +217,18 @@ async function playRadio(m, station) {
     await P.audio.play();
     if (token !== P.token) return;
     P.playing = true;
+    P.busy = false;
+    rememberResume(true);
     P.status = m.metadata.hasLiveMetadata(station) ? "" : "Für diesen Sender gibt es keine Titelinfos.";
     poll(m);
     P.timer = setInterval(() => poll(m), POLL_MS);
   } catch (error) {
     if (token !== P.token) return;
+    P.busy = false;
     P.playing = false;
-    P.status = error?.name === "NotAllowedError" ? "Zum Abspielen bitte ▶ tippen."
+    if (error?.name !== "NotAllowedError" && resume) scheduleResume(5000);
+    if (error?.name === "NotAllowedError") rememberResume(true); // Wunsch merken, Nutzer muss nur ▶ tippen
+    P.status = error?.name === "NotAllowedError" ? (resume ? "Wiedergabe unterbrochen – zum Fortsetzen ▶ tippen." : "Zum Abspielen bitte ▶ tippen.")
       : error?.name === "NotSupportedError" ? "Stream konnte nicht geladen werden."
       : `Fehler: ${error?.message || error}`;
   }
@@ -153,6 +238,10 @@ async function playRadio(m, station) {
 
 function stopRadio() {
   P.token++;
+  P.intent = false;
+  P.busy = false;
+  clearTimeout(resumeTimer);
+  rememberResume(false);
   stopPolling();
   P.audio.pause();
   P.audio.removeAttribute("src");
@@ -459,8 +548,14 @@ class MusicBrowserCard extends HTMLElement {
     this._group = m.storage.load("ha-group", null);
     if (this._group !== FAVS && !this._groups.includes(this._group)) this._group = this._groups[0];
     if (!P.station) {
-      const lastStation = this._stations.find((s) => s.id === m.storage.load("ha-lastStation", null));
-      if (lastStation) { P.station = lastStation; showStationCover(m, lastStation); }
+      const resume = readResume();
+      const lastStation = this._stations.find((s) => s.id === (resume?.id || m.storage.load("ha-lastStation", null)));
+      if (lastStation) {
+        P.station = lastStation;
+        showStationCover(m, lastStation);
+        // Seite wurde neu geladen (z. B. nach dem Aufwachen), während Radio lief → weiterspielen
+        if (resume) playRadio(m, lastStation, { resume: true });
+      }
     }
     this._setupMediaSession();
     this._renderAll();
