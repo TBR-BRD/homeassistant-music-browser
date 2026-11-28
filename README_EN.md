@@ -28,18 +28,26 @@ Audio plays **on the device that has the dashboard open**: in the Home Assistant
 
 ## Installation
 
-### Via HACS (recommended)
+### Via the Marketplace (recommended)
 
-1. HACS → ⋮ → **Custom repositories** → `https://github.com/TBR-BRD/homeassistant-music-browser`, type **Dashboard**.
-2. Search for "Music Browser Card" and download it.
+Since Home Assistant 2026.11, HACS is built in as the **Marketplace** (an existing HACS installation is migrated automatically).
+
+1. **Settings → Marketplace → Add from link** and enter `https://github.com/TBR-BRD/homeassistant-music-browser` (type **Dashboard**). The first time, accept the notice and connect GitHub via device code.
+2. Install "Music Browser Card".
 3. Reload the browser or app.
+
+**Updates** appear under **Settings → Updates** just like Home Assistant's own updates. After installing, reload the app (⌘R on a Mac); the version is shown in the top right corner of the card.
+
+Older Home Assistant versions with HACS: HACS → ⋮ → **Custom repositories** → same address, type **Dashboard**.
 
 ### Manually
 
 1. Copy `music-browser-card.js` to `/config/www/`.
 2. **Settings → Dashboards → ⋮ → Resources → Add resource:**
-   URL `/local/music-browser-card.js`, type **JavaScript module**.
+   URL `/local/music-browser-card.js?v=1.1.0`, type **JavaScript module**.
 3. Reload the browser or app.
+
+**Manual update:** copy the new `music-browser-card.js` over the old one and change the number after `?v=` in the resource to the new version (otherwise the app keeps using the cached old file).
 
 ### Add the card
 
